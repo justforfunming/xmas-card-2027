@@ -474,9 +474,22 @@ function pickMime(){
   }
   return "";
 }
-var rafId=null, recording=false;
+var rafId=null, pvRaf=null, recording=false;
 
-function stopAnim(){ if(rafId){ cancelAnimationFrame(rafId); rafId=null; } }
+function stopAnim(){ if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
+  if(pvRaf){ cancelAnimationFrame(pvRaf); pvRaf=null; } }
+
+/* 短片錄完之後：用 canvas 循環重播 6 秒動畫做預覽（唔靠 <video>，任何瀏覽器都睇得到） */
+function previewLoop(){
+  stopAnim();
+  if(pvRaf){ cancelAnimationFrame(pvRaf); pvRaf=null; }
+  var t0=performance.now();
+  (function loop(){
+    var t=((performance.now()-t0)/1000)%6;
+    draw(t);
+    pvRaf=requestAnimationFrame(loop);
+  })();
+}
 
 function makeVideo(){
   if(!canRec){ msg("此瀏覽器唔支援短片錄製，請用 JPG 或轉用 Chrome／Safari 新版本。"); return; }
@@ -535,12 +548,12 @@ function setResult(blob,type,ext,secs){
   /* 短片：預覽用 <video> 覆蓋 canvas 位置 */
   var old=document.getElementById("pvVid");
   if(old) old.remove();
-  cv.style.display = (ext==="jpg") ? "block" : "none";
+  cv.style.display = "block";
   if(ext!=="jpg"){
-    var v=document.createElement("video");
-    v.id="pvVid"; v.src=state.url; v.controls=true; v.playsInline=true; v.muted=true; v.loop=true;
-    v.style.cssText="width:100%;height:auto;border-radius:16px;display:block;background:#000;margin-top:4px";
-    cv.parentNode.insertBefore(v, cv.nextSibling);
+    previewLoop();                       /* 真動畫預覽（同短片內容一致） */
+    $("info").textContent += " 下面係循環預覽。";
+  }else{
+    stopAnim(); draw(3);
   }
   $("cFmt").textContent="格式：" + (ext==="jpg" ? "JPG 1080×1350" : (secs?"約 "+secs+" 秒 ":"") + ext.toUpperCase());
 }
