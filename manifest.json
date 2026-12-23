@@ -1,0 +1,25 @@
+{
+ "name": "聖誕賀卡 2027",
+ "short_name": "聖誕賀卡",
+ "lang": "zh-Hant",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f0e8d8",
+ "theme_color": "#0a3b2a",
+ "description": "輸入名字即出 Merry Christmas & Happy New Year 2027 賀卡（JPG／6 秒短片），全程本機生成，0 費用。",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
