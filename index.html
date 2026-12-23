@@ -474,21 +474,19 @@ function pickMime(){
   }
   return "";
 }
-var rafId=null, pvRaf=null, recording=false;
+var rafId=null, pvRaf=null, pvTimer=null, recording=false;
 
 function stopAnim(){ if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
-  if(pvRaf){ cancelAnimationFrame(pvRaf); pvRaf=null; } }
+  if(pvRaf){ cancelAnimationFrame(pvRaf); pvRaf=null; }
+  if(pvTimer){ clearInterval(pvTimer); pvTimer=null; } }
 
 /* 短片錄完之後：用 canvas 循環重播 6 秒動畫做預覽（唔靠 <video>，任何瀏覽器都睇得到） */
 function previewLoop(){
   stopAnim();
-  if(pvRaf){ cancelAnimationFrame(pvRaf); pvRaf=null; }
   var t0=performance.now();
-  (function loop(){
-    var t=((performance.now()-t0)/1000)%6;
-    draw(t);
-    pvRaf=requestAnimationFrame(loop);
-  })();
+  function frame(){ draw(((performance.now()-t0)/1000)%6); }
+  (function loop(){ frame(); pvRaf=requestAnimationFrame(loop); })();
+  pvTimer=setInterval(frame, 80);   /* 背景 tab 都繼續動 */
 }
 
 function makeVideo(){
