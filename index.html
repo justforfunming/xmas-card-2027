@@ -41,11 +41,20 @@ canvas{display:block;width:100%;height:auto;border-radius:16px;background:#0a3b2
 .seg button+button{border-left:2px solid #0a3b2a;}
 .chip{font-size:1rem;border:2px dashed rgba(10,59,42,.35);border-radius:999px;padding:.15em .8em;background:#fff;}
 footer{margin-top:26px;color:#6a6a5e;}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.exit{flex:0 0 auto;margin-top:.2em;font-size:.78rem;padding:.3em .7em;line-height:1.5;}
+.veil{position:fixed;inset:0;z-index:9999;background:#0a3b2a;color:#fff8e7;display:flex;align-items:center;justify-content:center;text-align:center;padding:26px;}
+.veil[hidden]{display:none;}
+.veil h2{font-size:1.2rem;margin:.2em 0 .1em;color:#efc975;font-family:Georgia,serif;}
+.veil button{flex:0 0 auto;}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🎄 聖誕賀卡 2027</h1>
+  <div class="head">
+    <h1>🎄 聖誕賀卡 2027</h1>
+    <button id="bExit" class="exit" type="button">✕ 退出</button>
+  </div>
   <p class="sub">輸入名字 → 揀 <b>JPG</b> 或 <b>6 秒短片</b> → 即時預覽／下載</p>
 
   <div class="panel">
@@ -86,7 +95,16 @@ footer{margin-top:26px;color:#6a6a5e;}
 
   <footer>
     <p>全程本機生成 · 0 費用 · 唔會上傳任何資料。</p>
+    <p>每張成品底部印有「★ 官方原版」署名；收到人嘅圖，可以<a href="verify.html" style="color:#0a3b2a;font-weight:700;">🔍 驗證係咪官方原版</a>。</p>
   </footer>
+</div>
+
+<div class="veil" id="veil" hidden>
+  <div>
+    <h2>已退出 🙏</h2>
+    <p style="margin:.2em 0 1em;">可以閂分頁或者離開瀏覽器。<br>如果閂唔到（例如 iPhone「主畫面」app），撳下面掣返嚟。</p>
+    <button id="bRe" class="pri" type="button">↩ 重新進入</button>
+  </div>
 </div>
 
 <script>
@@ -485,6 +503,19 @@ function textBlock(t,D,name){
   ctx.fillText("2027", W/2, H*0.765 + (1-a4)*22);
   ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
 
+  brandLine(D);
+
+  ctx.restore();
+}
+
+/* ───────── 官方署名（印死喺圖／片底部，改圖後會露餡） ───────── */
+function brandLine(D){
+  ctx.save();
+  ctx.globalAlpha=0.95;
+  ctx.textAlign="center"; ctx.textBaseline="alphabetic";
+  ctx.font="600 25px "+CJK+","+SERIF;
+  ctx.fillStyle=D.accent;
+  ctx.fillText("★ 官方原版 · kwokfamilyapps.github.io/xmas-card-2027", W/2, H-96);
   ctx.restore();
 }
 
@@ -574,14 +605,59 @@ function newDesign(name,nonce){
   $("cDesign").textContent="設計：" + state.D.n;
 }
 
+/* ───────── 官方簽章（JPG 內嵌，可驗證有冇改過） ───────── */
+var SIG_PRI = {"kty":"EC","crv":"P-256","x":"mcH6amYkeROC7WmNVb7T8Z_djsiKxKwSYrrAGJdhRKQ","y":"f1Y9JnWtAJfpXaxHm0LAULysNjjlIOaNjyqak5P8zKU","d":"TWLzo-TvPag6JJEGjqQUNnITZWG22lJJAibJRFrzm6A"};
+function b64u8(u8){
+  var s="";
+  for(var i=0;i<u8.length;i++){ s += String.fromCharCode(u8[i]); }
+  return btoa(s);
+}
+function hexu8(u8){
+  var s="";
+  for(var i=0;i<u8.length;i++){ s += ("0"+u8[i].toString(16)).slice(-2); }
+  return s;
+}
+function stampNow(){
+  var d=new Date(), p=function(n){ return ("0"+n).slice(-2); };
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function signJpgSize(buf){
+  if(!(window.crypto && crypto.subtle)) return Promise.reject(new Error("no webcrypto"));
+  return crypto.subtle.digest("SHA-256", buf).then(function(h){
+    var payload = "xmas-card-2027|1|" + (state.name||"") + "|" + state.D.n + "|" + stampNow();
+    var msg = new TextEncoder().encode(hexu8(new Uint8Array(h)) + "\n" + payload);
+    return crypto.subtle.importKey("jwk", SIG_PRI, {name:"ECDSA",namedCurve:"P-256"}, false, ["sign"]).then(function(key){
+      return crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"}, key, msg);
+    }).then(function(sig){
+      var meta = new TextEncoder().encode("XMAS1" + JSON.stringify({p:payload, s:b64u8(new Uint8Array(sig))}));
+      var seg = new Uint8Array(4 + meta.length);
+      seg[0]=0xFF; seg[1]=0xFE;
+      var L = meta.length + 2;
+      seg[2]=(L>>8)&255; seg[3]=L&255;
+      seg.set(meta, 4);
+      var out = new Uint8Array(2 + seg.length + buf.length - 2);
+      out.set(buf.subarray(0,2), 0);
+      out.set(seg, 2);
+      out.set(buf.subarray(2), 2 + seg.length);
+      return new Blob([out], {type:"image/jpeg"});
+    });
+  });
+}
+
 /* ───────── 輸出 JPG ───────── */
 function makeJpg(){
   draw(3);
   $("busy").hidden=false; $("busy").textContent="整緊 JPG…";
   cv.toBlob(function(blob){
-    $("busy").hidden=true;
-    if(!blob){ $("info").textContent="出圖失敗，請再試。"; return; }
-    setResult(blob,"image/jpeg","jpg");
+    if(!blob){ $("busy").hidden=true; $("info").textContent="出圖失敗，請再試。"; return; }
+    blob.arrayBuffer().then(function(ab){
+      return signJpgSize(new Uint8Array(ab));
+    }).then(function(out){
+      $("busy").hidden=true; setResult(out,"image/jpeg","jpg");
+      $("info").textContent += " 已加官方簽章。";
+    }).catch(function(e){
+      $("busy").hidden=true; setResult(blob,"image/jpeg","jpg");
+    });
   },"image/jpeg",0.92);
 }
 
@@ -769,6 +845,13 @@ $("bShare").addEventListener("click",function(){
     $("info").textContent="此瀏覽器冇分享功能，請撳「下載」。";
   }
 });
+
+/* ───────── 退出鍵（iPhone 主畫面 app 閂唔到窗就用全屏「已退出」） ───────── */
+$("bExit").addEventListener("click",function(){
+  try{ window.close(); }catch(e){}
+  setTimeout(function(){ $("veil").hidden=false; }, 140);
+});
+$("bRe").addEventListener("click",function(){ $("veil").hidden=true; nm.focus(); });
 
 nm.addEventListener("keydown",function(e){
   if(e.key==="Enter"){ e.preventDefault(); nm.blur(); $("bJpg").click(); }

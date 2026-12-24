@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>🔍 驗證聖誕賀卡 — 係咪官方原版？</title>
+<meta name="theme-color" content="#0a3b2a">
+<link rel="icon" href="icon-192.png">
+<style>
+html{font-size:32px;}
+@media (max-width:620px){html{font-size:26px;}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;line-height:2.0;color:#1a1a16;background:#f0e8d8;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","Noto Sans HK","Microsoft JhengHei",sans-serif;}
+.wrap{max-width:860px;margin:0 auto;padding:22px 16px 64px;}
+h1{font-size:1.35rem;line-height:1.35;margin:0 0 .2em;color:#0a3b2a;font-family:Georgia,"Times New Roman",serif;}
+.sub{margin:0 0 .8em;color:#4a4a40;}
+.panel{background:#fffdf6;border:2px solid rgba(10,59,42,.18);border-radius:20px;padding:18px;margin:0 0 18px;}
+label.big{display:block;font-weight:700;font-size:1.05rem;margin-bottom:.4em;}
+input[type=file]{width:100%;font:inherit;padding:.5em;border:2px dashed rgba(10,59,42,.45);border-radius:16px;background:#fff;}
+#res{margin-top:14px;}
+.verdict{font-size:1.15rem;font-weight:800;line-height:1.5;margin:0 0 .3em;}
+.ok{color:#0f6b3a;} .warn{color:#8a1f2b;} .mid{color:#7a5a12;}
+.kv{margin:.4em 0 0;padding:0;list-style:none;}
+.kv li{margin:.15em 0;}
+.kv b{color:#0a3b2a;}
+.hint{margin:.5em 0 0;color:#54544a;font-size:.95rem;}
+a{color:#0a3b2a;}
+footer{margin-top:26px;color:#6a6a5e;}
+.badge{display:inline-block;border:2px solid currentColor;border-radius:999px;padding:0 .6em;font-size:.9rem;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔍 驗證聖誕賀卡</h1>
+  <p class="sub">揀一張收到嘅賀卡（JPG），睇下係咪官方 app 出嘅<b>原版</b>、有冇俾人改過。</p>
+
+  <div class="panel">
+    <label class="big" for="f">① 揀張相（或者拉落嚟）</label>
+    <input id="f" type="file" accept="image/jpeg,image/jpg,image/*">
+    <div id="res" aria-live="polite"></div>
+    <p class="hint" id="tip">提示：一定要用<b>原檔</b>（WhatsApp／微信傳送時會壓縮，壓縮後就冇咗簽章）。</p>
+  </div>
+
+  <div class="panel">
+    <label class="big">② 點樣睇結果</label>
+    <ul class="kv">
+      <li>✅ <b>官方原版</b>：簽章對得上，檔案由官方 app 出，之後冇改過。</li>
+      <li>⚠️ <b>有簽章但對唔上</b>：檔案中途俾人改過，唔好信上面嘅字。</li>
+      <li>⚠️ <b>搵唔到簽章</b>：可能係壓縮／截圖／改圖，或者根本唔係官方 app 出。</li>
+    </ul>
+    <p class="hint">官方版本一定印有底部署名：<b>★ 官方原版 · kwokfamilyapps.github.io/xmas-card-2027</b>。改圖後呢行通常會唔見或者變樣。</p>
+  </div>
+
+  <footer>
+    <p><a href="./">← 返去整賀卡</a></p>
+    <p>本機驗證，唔會上傳你嘅相片。</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var PUB = {"kty":"EC","crv":"P-256","x":"mcH6amYkeROC7WmNVb7T8Z_djsiKxKwSYrrAGJdhRKQ","y":"f1Y9JnWtAJfpXaxHm0LAULysNjjlIOaNjyqak5P8zKU"};
+var $ = function(id){ return document.getElementById(id); };
+var res = $("res");
+
+function hex(u8){
+  var s = "";
+  for(var i=0;i<u8.length;i++){ s += ("0"+u8[i].toString(16)).slice(-2); }
+  return s;
+}
+function b64bytes(s){
+  var bin = atob(s), u = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; });
+}
+function notOk(cls, head, body, extra){
+  res.innerHTML = '<p class="verdict '+cls+'">'+head+'</p>' + body + (extra||"");
+}
+
+function extract(buf){
+  /* 由 SOI 開始逐個 JPEG segment 行；COM（0xFFFE）載荷以 "XMAS1" 開頭就係官方簽章。
+     驗證用嘅「乾淨位元組」= 刪走嗰個 COM 之後嘅原檔。 */
+  if(buf.length < 20 || buf[0]!==0xFF || buf[1]!==0xD8) return null;
+  var out = [buf[0], buf[1]], i = 2, n = buf.length, found = null;
+  while(i < n){
+    if(buf[i] !== 0xFF){ break; }
+    var m = buf[i+1];
+    if(m === 0xD9){ out.push(0xFF, 0xD9); i += 2; break; }
+    if(m === 0x01 || (m >= 0xD0 && m <= 0xD7)){ out.push(buf[i], buf[i+1]); i += 2; continue; }
+    if(i + 4 > n) break;
+    var L = (buf[i+2] << 8) | buf[i+3];
+    if(L < 2 || i + 2 + L > n) break;
+    var end = i + 2 + L;
+    var payload = buf.subarray(i + 4, end);
+    var head = payload.length >= 5 ? String.fromCharCode(payload[0],payload[1],payload[2],payload[3],payload[4]) : "";
+    if(m === 0xFE && head === "XMAS1" && !found){
+      try{ found = JSON.parse(new TextDecoder().decode(payload.subarray(5))); }catch(e){}
+    }else{
+      for(var j = i; j < end; j++) out.push(buf[j]);
+    }
+    i = end;
+    if(m === 0xDA){                     /* SOS 之後係壓縮數據，照抄到尾 */
+      for(var k = i; k < n; k++) out.push(buf[k]);
+      i = n; break;
+    }
+  }
+  if(!found || !found.s || !found.p) return null;
+  return { meta: found, clean: new Uint8Array(out) };
+}
+
+function showOk(m){
+  var parts = (m.p||"").split("|");
+  var name = parts[2] || "—", design = parts[3] || "—", when = parts[4] || "—";
+  notOk("ok",
+    "✅ 官方原版 — 簽章對得上",
+    '<ul class="kv">'
+    + '<li><b>名字</b>：' + esc(name) + '</li>'
+    + '<li><b>款式</b>：' + esc(design) + '</li>'
+    + '<li><b>出圖時間</b>：' + esc(when) + '</li>'
+    + '</ul>',
+    '<p class="hint">即係話：呢個檔案由官方 app 出，之後冇改過。若果圖上多咗其他字／連結，簽章就會對唔上。</p>'
+  );
+}
+
+async function run(file){
+  res.innerHTML = '<p class="sub">讀緊…</p>';
+  try{
+    var buf = new Uint8Array(await file.arrayBuffer());
+    var got = extract(buf);
+    if(!got){
+      notOk("warn", "⚠️ 搵唔到官方簽章",
+        '<ul class="kv"><li>可能係經 WhatsApp／微信壓縮、截圖、或者俾人改過。</li>'
+        + '<li>亦有可能根本唔係官方 app 出嘅圖。</li></ul>',
+        '<p class="hint">你可以睇返圖底部有冇「★ 官方原版 · kwokfamilyapps.github.io/xmas-card-2027」。想驗原版，叫對方用「以檔案傳送」而唔係「相片」。</p>');
+      return;
+    }
+    var digest = await crypto.subtle.digest("SHA-256", got.clean);
+    var data = new TextEncoder().encode(hex(new Uint8Array(digest)) + "\n" + (got.meta.p||""));
+    var key = await crypto.subtle.importKey("jwk", PUB, {name:"ECDSA",namedCurve:"P-256"}, false, ["verify"]);
+    var ok = await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"}, key, b64bytes(got.meta.s||""), data);
+    if(ok) showOk(got.meta);
+    else notOk("warn", "⚠️ 有簽章，但對唔上",
+        '<ul class="kv"><li>個檔案中途俾人改過（改字、加水印、剪裁、重新壓縮都會）。</li></ul>'
+        + '<p class="hint">圖上寫嘅嘢唔好信，例如任何連結／電話／要你轉錢嘅內容。</p>');
+  }catch(e){
+    notOk("mid", "⚠️ 驗唔到", '<p class="hint">' + esc(e.message||String(e)) + '</p>');
+  }
+}
+
+$("f").addEventListener("change", function(){
+  if(this.files && this.files[0]) run(this.files[0]);
+});
+document.addEventListener("dragover", function(e){ e.preventDefault(); });
+document.addEventListener("drop", function(e){
+  e.preventDefault();
+  var fl = e.dataTransfer && e.dataTransfer.files;
+  if(fl && fl[0]){
+    if(!/\.jpe?g$/i.test(fl[0].name) && fl[0].type && fl[0].type.indexOf("image/")!==0){
+      notOk("mid", "⚠️ 唔係圖片檔", '<p class="hint">呢個驗證頁只處理 JPG（官方簽章目前只放入 JPG）。</p>');
+      return;
+    }
+    run(fl[0]);
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
-const CACHE="xmas-card-2027-v6";
-const SHELL=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png"];
+const CACHE="xmas-card-2027-v7";
+const SHELL=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./verify.html"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>0)))).then(()=>self.skipWaiting()));
 });
