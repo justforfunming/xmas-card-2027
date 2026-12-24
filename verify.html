@@ -49,7 +49,7 @@ footer{margin-top:26px;color:#6a6a5e;}
       <li>⚠️ <b>有簽章但對唔上</b>：檔案中途俾人改過，唔好信上面嘅字。</li>
       <li>⚠️ <b>搵唔到簽章</b>：可能係壓縮／截圖／改圖，或者根本唔係官方 app 出。</li>
     </ul>
-    <p class="hint">官方版本一定印有底部署名：<b>★ 官方原版 · kwokfamilyapps.github.io/xmas-card-2027</b>。改圖後呢行通常會唔見或者變樣。</p>
+    <p class="hint">官方版本一定印有底部署名：<b>★ 官方原版 · justforfunming.github.io/xmas-card-2027</b>。改圖後呢行通常會唔見或者變樣。</p>
   </div>
 
   <footer>
@@ -136,7 +136,7 @@ async function run(file){
       notOk("warn", "⚠️ 搵唔到官方簽章",
         '<ul class="kv"><li>可能係經 WhatsApp／微信壓縮、截圖、或者俾人改過。</li>'
         + '<li>亦有可能根本唔係官方 app 出嘅圖。</li></ul>',
-        '<p class="hint">你可以睇返圖底部有冇「★ 官方原版 · kwokfamilyapps.github.io/xmas-card-2027」。想驗原版，叫對方用「以檔案傳送」而唔係「相片」。</p>');
+        '<p class="hint">你可以睇返圖底部有冇「★ 官方原版 · justforfunming.github.io/xmas-card-2027」。想驗原版，叫對方用「以檔案傳送」而唔係「相片」。</p>');
       return;
     }
     var digest = await crypto.subtle.digest("SHA-256", got.clean);
