@@ -35,6 +35,10 @@ canvas{display:block;width:100%;height:auto;border-radius:16px;background:#0a3b2
 .busy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
   background:rgba(4,20,14,.72);color:#fff8e7;border-radius:16px;text-align:center;padding:16px;font-weight:700;}
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;}
+.seg{display:flex;gap:0;margin:.55em 0 .2em;border:2px solid #0a3b2a;border-radius:14px;overflow:hidden;background:#fff;}
+.seg button{flex:1 1 0;border:0;border-radius:0;padding:.5em .3em;background:#fff;color:#0a3b2a;font-weight:700;line-height:1.4;}
+.seg button.on{background:#0a3b2a;color:#f6ecd7;}
+.seg button+button{border-left:2px solid #0a3b2a;}
 .chip{font-size:1rem;border:2px dashed rgba(10,59,42,.35);border-radius:999px;padding:.15em .8em;background:#fff;}
 footer{margin-top:26px;color:#6a6a5e;}
 </style>
@@ -47,11 +51,17 @@ footer{margin-top:26px;color:#6a6a5e;}
   <div class="panel">
     <label for="nm">參加者名字</label>
     <input id="nm" type="text" maxlength="24" placeholder="例如：Anna ／ 陳家豪" autocomplete="off" autocapitalize="words" enterkeyhint="done">
+    <p style="font-weight:700;margin:.7em 0 .1em;">卡面款式</p>
+    <div class="seg" role="group" aria-label="卡面款式">
+      <button id="mDesign" class="on" type="button">🎨 設計款（10）</button>
+      <button id="mAI" type="button">🖼️ AI 背景（20）</button>
+    </div>
+    <p class="hint" id="modeHint">設計款＝程式即場畫；AI 背景＝預先做好嘅 20 張 AI 圖，喺你部機加名合成。兩款都係 0 費用。</p>
     <div class="row">
       <button id="bJpg" class="pri" type="button">🖼️ 出 JPG 賀卡</button>
       <button id="bVid" class="pri warm" type="button">🎬 出 6 秒短片</button>
     </div>
-    <p class="hint">100% 喺你部機生成（Canvas）：冇 AI API、冇 token、冇圖片／影片生成費用，離線都用得。</p>
+    <p class="hint">100% 喺你部機生成（Canvas）：冇 API 呼叫、冇 token、冇圖片／影片生成費用，離線都用得。AI 背景圖係預先做好、內嵌喺 app 度。</p>
     <p class="hint" id="msg" style="color:#8a1f2b;font-weight:700"></p>
   </div>
 
@@ -117,6 +127,30 @@ var DESIGNS = [
   {n:"Forest 松林",     c1:"#0f3320", c2:"#061a10", ink:"#f6ffe9", accent:"#e6b422", motif:"tree"},
   {n:"Plum 紫梅",       c1:"#2a1038", c2:"#13061c", ink:"#fdf4ff", accent:"#f2d08a", motif:"ornaments"},
   {n:"Champagne 香檳",  c1:"#f6ecd7", c2:"#e2cfa9", ink:"#3a2a12", accent:"#8a5a1b", motif:"wreath", light:true}
+];
+
+/* ───────── C 方案：20 張預先生成嘅 AI 背景（本機加名合成，照樣 0 費用） ───────── */
+var BGS = [
+  {"f": "bg-01.jpg", "n": "AI01 翡翠光斑", "light": false, "accent": "#efc975"},
+  {"f": "bg-02.jpg", "n": "AI02 綠光樹影", "light": false, "accent": "#efc975"},
+  {"f": "bg-03.jpg", "n": "AI03 松針微距", "light": false, "accent": "#efc975"},
+  {"f": "bg-04.jpg", "n": "AI04 雪林小徑", "light": false, "accent": "#efc975"},
+  {"f": "bg-05.jpg", "n": "AI05 門上花環", "light": false, "accent": "#efc975"},
+  {"f": "bg-06.jpg", "n": "AI06 紅球金結", "light": false, "accent": "#f0c46a"},
+  {"f": "bg-07.jpg", "n": "AI07 紅松果", "light": false, "accent": "#f0c46a"},
+  {"f": "bg-08.jpg", "n": "AI08 紅燈聖誕樹", "light": false, "accent": "#f0c46a"},
+  {"f": "bg-09.jpg", "n": "AI09 紅枝燭光", "light": false, "accent": "#f0c46a"},
+  {"f": "bg-10.jpg", "n": "AI10 吊紅球", "light": false, "accent": "#f0c46a"},
+  {"f": "bg-11.jpg", "n": "AI11 雪山星河", "light": false, "accent": "#cfe3ff"},
+  {"f": "bg-12.jpg", "n": "AI12 藍調雪林", "light": false, "accent": "#cfe3ff"},
+  {"f": "bg-13.jpg", "n": "AI13 藍球金蓋", "light": false, "accent": "#cfe3ff"},
+  {"f": "bg-14.jpg", "n": "AI14 象牙緞帶", "light": true, "accent": "#0f5132"},
+  {"f": "bg-15.jpg", "n": "AI15 乾橙香料", "light": true, "accent": "#0f5132"},
+  {"f": "bg-16.jpg", "n": "AI16 雪松晨光", "light": false, "accent": "#0f5132"},
+  {"f": "bg-17.jpg", "n": "AI17 黑金圓球", "light": false, "accent": "#d4af37"},
+  {"f": "bg-18.jpg", "n": "AI18 金緞帶", "light": false, "accent": "#d4af37"},
+  {"f": "bg-19.jpg", "n": "AI19 極光雪林", "light": false, "accent": "#9ef7d8"},
+  {"f": "bg-20.jpg", "n": "AI20 青冰氣泡", "light": false, "accent": "#9ef7d8"}
 ];
 
 /* ───────── 小工具 ───────── */
@@ -313,6 +347,59 @@ function frame(t,D){
   ctx.restore();
 }
 
+/* ───────── AI 背景：載入／裁切／柔光罩 ───────── */
+var bgImgs = {};
+function bgImage(bg){
+  if(bgImgs[bg.f]) return bgImgs[bg.f];
+  var im = new Image();
+  im.onload = function(){
+    if(state.cardMode==="C" && state.D && state.D.img===im && !recording && !pvRaf){ draw(3); }
+  };
+  im.src = "assets/" + bg.f;
+  bgImgs[bg.f] = im;
+  return im;
+}
+function bgDesign(bg){
+  return { n: bg.n, c1: bg.light ? "#f3ead6" : "#0b1a12", c2: bg.light ? "#e4d4b6" : "#05100b",
+           ink: bg.light ? "#12361f" : "#fffaf0", accent: bg.accent, motif: "", light: !!bg.light, bg: bg };
+}
+function coverDraw(im){
+  var ir = im.naturalWidth / im.naturalHeight, cr = W / H, dw, dh;
+  if(ir > cr){ dh = H; dw = H * ir; } else { dw = W; dh = W / ir; }
+  ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+}
+function aiScrim(D){
+  var g = ctx.createLinearGradient(0, 0, 0, H);
+  if(D.light){
+    g.addColorStop(0, "rgba(255,253,246,.30)");
+    g.addColorStop(.45, "rgba(255,253,246,.42)");
+    g.addColorStop(1, "rgba(255,250,240,.56)");
+  }else{
+    g.addColorStop(0, "rgba(0,0,0,.24)");
+    g.addColorStop(.45, "rgba(0,0,0,.14)");
+    g.addColorStop(1, "rgba(0,0,0,.42)");
+  }
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+function bgReady(cb){
+  var D = state.D;
+  if(!D || !D.bg){ cb(); return; }
+  var im = D.img;
+  if(im && im.complete && im.naturalWidth){ cb(); return; }
+  $("busy").hidden = false; $("busy").textContent = "載入背景…";
+  var done = false;
+  function ok(){ if(done) return; done = true; $("busy").hidden = true; cb(); }
+  if(im){
+    im.addEventListener("load", ok);
+    im.addEventListener("error", function(){
+      if(done) return; done = true; $("busy").hidden = true;
+      msg("AI 背景載入失敗（可能未連網），可轉用「設計款」。");
+    });
+  }else{
+    $("busy").hidden = true; cb();
+  }
+}
+
 /* ───────── 名字排版 ───────── */
 function layoutName(name){
   var maxW=W-300, size=210, i;
@@ -411,10 +498,34 @@ function topSparkles(t,D,seed){
 }
 
 /* ───────── 主繪製 ───────── */
-var state = { name:"", seed:0, nonce:0, D:DESIGNS[0], mode:"jpg", blob:null, mime:"", ext:"jpg" };
+var state = { name:"", seed:0, nonce:0, D:DESIGNS[0], mode:"jpg", cardMode:"A", blob:null, mime:"", ext:"jpg", url:null };
+
+/* C 方案：AI 背景（圖 + 柔光罩 + 同一個文字排版） */
+function drawAiBg(t, D){
+  var zoom = 1 + 0.03 * ease(t / 6);
+  ctx.globalAlpha = 1;
+  if(D.img && D.img.complete && D.img.naturalWidth){
+    coverDraw(D.img);
+  }else{
+    var g = ctx.createLinearGradient(0, 0, W * 0.35, H);
+    g.addColorStop(0, D.c1); g.addColorStop(1, D.c2);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  aiScrim(D);
+  ctx.save();
+  ctx.translate(W/2, H/2); ctx.scale(zoom, zoom); ctx.translate(-W/2, -H/2);
+  frame(t, D);
+  textBlock(t, D, state.name);
+  ctx.restore();
+  var vg = ctx.createRadialGradient(W/2, H/2, H * 0.45, W/2, H/2, H * 0.95);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, D.light ? "rgba(70,45,10,0.14)" : "rgba(0,0,0,0.22)");
+  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+}
 
 function draw(t){
   var D=state.D, seed=state.seed;
+  if(D.bg){ drawAiBg(t, D); return; }
   var g=ctx.createLinearGradient(0,0,W*0.35,H);
   g.addColorStop(0,D.c1); g.addColorStop(1,D.c2);
   ctx.globalAlpha=1; ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
@@ -445,11 +556,19 @@ function draw(t){
 }
 
 /* ───────── 設計抽取 ───────── */
-var FORCE_D=-1;
+var FORCE_D=-1, FORCE_BG=-1;
 function newDesign(name,nonce){
   var base=fnv(name.toLowerCase().trim()+"|2027");
   var seed=(base ^ Math.imul(nonce+1,2654435761))>>>0;
   state.seed=seed;
+  if(state.cardMode==="C" && BGS.length){
+    var bi = FORCE_BG>=0 ? FORCE_BG : (seed % BGS.length);
+    state.bgIdx = bi;
+    state.D = bgDesign(BGS[bi]);
+    state.D.img = bgImage(BGS[bi]);
+    $("cDesign").textContent = "AI 背景：" + BGS[bi].n;
+    return;
+  }
   state.D=DESIGNS[FORCE_D>=0 ? FORCE_D : (seed % DESIGNS.length)];
   $("cDesign").textContent="設計：" + state.D.n;
 }
@@ -575,14 +694,38 @@ function ensureName(){
 
 $("bJpg").addEventListener("click",function(){
   if(recording || !ensureName()) return;
-  makeJpg();
+  bgReady(makeJpg);
 });
 
 $("bVid").addEventListener("click",function(){
   if(!ensureName()) return;
   if(recording) return;
-  makeVideo();
+  bgReady(makeVideo);
 });
+
+/* ───────── 卡面款式切換：設計款（A）／AI 背景（C） ───────── */
+function setCardMode(m){
+  state.cardMode = m;
+  $("mDesign").className = (m==="A") ? "on" : "";
+  $("mAI").className = (m==="C") ? "on" : "";
+  var old=document.getElementById("pvVid"); if(old) old.remove();
+  stopAnim();
+  $("outP").hidden = true; $("info").textContent = "";
+  cv.style.display = "block";
+  if(m==="C" && BGS.length){
+    if(state.name) newDesign(state.name, state.nonce);
+    else { state.D = bgDesign(BGS[0]); state.D.img = bgImage(BGS[0]); }
+    $("modeHint").textContent = "AI 背景：20 張預先做好嘅聖誕圖（每張有唔同色調），名字同祝福語喺你部機加上去 —— 一樣 0 費用。";
+  }else{
+    if(state.name) newDesign(state.name, state.nonce);
+    else { state.D = DESIGNS[FORCE_D>=0 ? FORCE_D : 0]; }
+    $("modeHint").textContent = "設計款＝程式即場畫；AI 背景＝預先做好嘅 20 張 AI 圖，喺你部機加名合成。兩款都係 0 費用。";
+  }
+  $("cDesign").textContent = (m==="C" ? "AI 背景：" : "設計：") + state.D.n;
+  draw(3);
+}
+$("mDesign").addEventListener("click", function(){ if(!recording) setCardMode("A"); });
+$("mAI").addEventListener("click", function(){ if(!recording) setCardMode("C"); });
 
 $("bReroll").addEventListener("click",function(){
   if(!nm.value.trim()){ msg("請先輸入名字。"); nm.focus(); return; }
@@ -641,6 +784,13 @@ if("serviceWorker" in navigator){
 }
 var qd=new URLSearchParams(location.search).get("d");
 if(qd!==null && DESIGNS[+qd]){ FORCE_D=+qd; state.D=DESIGNS[FORCE_D]; $("cDesign").textContent="設計："+state.D.n; }
+var qa=new URLSearchParams(location.search).get("ai");
+if(qa!==null && BGS.length){
+  FORCE_BG=Math.max(0,Math.min(BGS.length-1,+qa||0));
+  setCardMode("C");
+  state.D=bgDesign(BGS[FORCE_BG]); state.D.img=bgImage(BGS[FORCE_BG]);
+  $("cDesign").textContent="AI 背景："+BGS[FORCE_BG].n;
+}
 state.name="";
 draw(3);
 })();
