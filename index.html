@@ -694,6 +694,197 @@ function comicFlash(t,t0){
   ctx.save(); ctx.fillStyle="rgba(255,255,255,"+a.toFixed(3)+")"; ctx.fillRect(0,0,W,H); ctx.restore();
 }
 
+
+/* ───────── 聖誕角色（聖誕節限定：11 月 1 日 – 12 月 26 日） ───────── */
+var XC = { r:"#C0392F", rd:"#8E241C", w:"#FCF7EC", g:"#23694B", g2:"#175039",
+           gold:"#E7B84A", br:"#7B4A2A", br2:"#96603A", brd:"#55301C",
+           sk:"#F1C6A0", k:"#241D18", nose:"#E1705C", car:"#E88B2E" };
+
+function xmasSeason(){
+  var q=null;
+  try{ q=new URLSearchParams(location.search).get("xmas"); }catch(e){}
+  if(q==="0") return false;
+  if(q==="1") return true;
+  var n=new Date(), m=n.getMonth()+1, d=n.getDate();
+  return (m===11) || (m===12 && d<=26);
+}
+function starPath(cx,cy,R,r,n){
+  n=n||5; ctx.beginPath();
+  for(var i=0;i<n*2;i++){
+    var a=-Math.PI/2 + i*Math.PI/n, rad=(i%2)?r:R;
+    var x=cx+Math.cos(a)*rad, y=cy+Math.sin(a)*rad;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+}
+function rrFill(x,y,w,h,rad,col){ ctx.fillStyle=col; roundRect(x,y,w,h,rad); ctx.fill(); }
+function circ(cx,cy,r,col){ ctx.fillStyle=col; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill(); }
+function ell(cx,cy,rx,ry,col){ ctx.fillStyle=col; ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.fill(); }
+
+/* 聖誕樹 */
+function drawTree(t,p,D){
+  var C=XC;
+  rrFill(-10,-20,20,25,4,C.br);
+  function tier(baseY,apexY,hw){
+    ctx.beginPath(); ctx.moveTo(0,apexY); ctx.lineTo(hw,baseY); ctx.lineTo(-hw,baseY); ctx.closePath();
+    ctx.fillStyle=C.g; ctx.fill(); ctx.strokeStyle=C.g; ctx.lineWidth=7; ctx.lineJoin="round"; ctx.stroke();
+  }
+  tier(-16,-58,42); tier(-44,-84,35); tier(-70,-112,27);
+  var b=[[-19,-34,5.6,C.gold],[15,-40,5.6,C.r],[-11,-62,5.6,C.w],[13,-66,5.6,C.gold],[0,-88,5.2,C.r]];
+  for(var i=0;i<b.length;i++) circ(b[i][0],b[i][1],b[i][2],b[i][3]);
+  var tw=1+0.10*Math.sin(t*6)*seg(t,0.9,1.4);
+  ctx.save(); ctx.translate(0,-126); ctx.scale(tw,tw);
+  starPath(0,0,15,6.8); ctx.fillStyle=C.gold; ctx.fill();
+  ctx.restore();
+}
+
+/* 聖誕老人（會揮手） */
+function drawSanta(t,p,D){
+  var C=XC;
+  /* 靴 + 腳 */
+  rrFill(-27,-14,25,15,7,C.k); rrFill(2,-14,25,15,7,C.k);
+  rrFill(-24,-32,19,22,9,C.k); rrFill(5,-32,19,22,9,C.k);
+  /* 外套 */
+  rrFill(-36,-92,72,66,26,C.r);
+  /* 下擺毛邊 + 腰帶 */
+  rrFill(-38,-36,76,16,8,C.w);
+  rrFill(-36,-64,72,14,4,C.k);
+  rrFill(-13,-68,26,22,5,C.gold); rrFill(-6,-61,12,8,2,C.k);
+  /* 手：左垂、右揮 */
+  var wave=Math.sin(t*7.5)*0.32*seg(t,1.0,1.4)+Math.sin(t*1.3)*0.05;
+  ctx.save(); ctx.translate(-40,-82); ctx.rotate(-0.34);
+  rrFill(-8,0,17,44,9,C.r); rrFill(-8,30,17,10,5,C.w); circ(0,46,10,C.w); ctx.restore();
+  ctx.save(); ctx.translate(36,-82); ctx.rotate(Math.PI+0.30+wave);
+  rrFill(-8,0,17,40,9,C.r); rrFill(-8,30,17,10,5,C.w); circ(0,42,10,C.w); ctx.restore();
+  /* 頭 */
+  circ(0,-108,26,C.sk);
+  ctx.save(); ctx.globalAlpha=0.5; circ(-17,-101,6,C.nose); circ(17,-101,6,C.nose); ctx.restore();
+  /* 鬍鬚 */
+  circ(0,-80,20,C.w); circ(-15,-92,12,C.w); circ(15,-92,12,C.w);
+  circ(-9,-68,12,C.w); circ(9,-68,12,C.w); circ(0,-64,12,C.w);
+  /* 八字鬍 */
+  circ(-11,-99,7.5,C.w); circ(11,-99,7.5,C.w);
+  /* 眼 */
+  var bl=(Math.sin(t*2.3+0.4)>0.965)?0.15:1;
+  ctx.fillStyle=C.k;
+  ctx.beginPath(); ctx.ellipse(-11,-114,3.4,3.4*bl,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(11,-114,3.4,3.4*bl,0,0,Math.PI*2); ctx.fill();
+  /* 鼻 */
+  circ(0,-106,6.5,C.nose);
+  /* 帽：白邊 + 紅色尖帽 + 白波 */
+  rrFill(-32,-136,64,14,7,C.w);
+  ctx.beginPath(); ctx.moveTo(-30,-136);
+  ctx.quadraticCurveTo(-18,-170,13,-172);
+  ctx.quadraticCurveTo(28,-172,31,-150);
+  ctx.lineTo(31,-136); ctx.closePath(); ctx.fillStyle=C.r; ctx.fill();
+  circ(14,-179,9.5,C.w);
+}
+
+/* 雪人 */
+function drawSnowman(t,p,D){
+  var C=XC;
+  ctx.save(); ctx.strokeStyle=C.br; ctx.lineWidth=4; ctx.lineCap="round";
+  ctx.beginPath();
+  ctx.moveTo(-26,-78); ctx.lineTo(-48,-92);
+  ctx.moveTo(-38,-85); ctx.lineTo(-45,-71);
+  ctx.moveTo(26,-78); ctx.lineTo(48,-92);
+  ctx.moveTo(38,-85); ctx.lineTo(45,-71);
+  ctx.stroke(); ctx.restore();
+  circ(0,-32,32,C.w); circ(0,-78,23,C.w); circ(0,-112,17,C.w);
+  ctx.save(); ctx.translate(0,-92); ctx.rotate(-0.06);
+  rrFill(-22,0,44,10,5,C.r);
+  rrFill(10,6,11,30,5,C.r);
+  ctx.restore();
+  circ(0,-70,3.6,C.k); circ(0,-56,3.6,C.k); circ(0,-44,3.6,C.k);
+  var bl=(Math.sin(t*2.6+2.1)>0.96)?0.2:1;
+  ctx.fillStyle=C.k;
+  ctx.beginPath(); ctx.ellipse(-6,-116,2.8,2.8*bl,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(6,-116,2.8,2.8*bl,0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0,-114); ctx.lineTo(22,-109); ctx.lineTo(0,-104); ctx.closePath();
+  ctx.fillStyle=C.car; ctx.fill();
+  for(var i=0;i<5;i++){ var a=0.35+i*0.30; circ(Math.cos(a)*12, -105+Math.sin(a)*7, 2.4, C.k); }
+  rrFill(-21,-135,42,7,3,C.k); rrFill(-14,-159,28,26,4,C.k);
+  rrFill(-14,-143,28,5,0,C.r);
+}
+
+/* 聖誕鹿（頭會點） */
+function drawReindeer(t,p,D){
+  var C=XC;
+  var nod=Math.sin(t*2.2+0.6)*0.07+Math.sin(t*1.1)*0.02;
+  rrFill(-30,-26,10,26,5,C.br); rrFill(-14,-24,10,24,5,C.br);
+  rrFill(2,-24,10,24,5,C.br); rrFill(18,-26,10,26,5,C.br);
+  rrFill(-30,-7,10,8,3,C.brd); rrFill(-14,-5,10,8,3,C.brd);
+  rrFill(2,-5,10,8,3,C.brd); rrFill(18,-7,10,8,3,C.brd);
+  circ(-40,-56,8,C.br);
+  ell(0,-48,36,25,C.br);
+  ctx.beginPath(); ctx.moveTo(22,-56); ctx.lineTo(38,-84); ctx.lineTo(54,-78); ctx.lineTo(38,-46); ctx.closePath();
+  ctx.fillStyle=C.br; ctx.fill();
+  ctx.save(); ctx.translate(44,-86); ctx.rotate(nod);
+  ctx.save(); ctx.strokeStyle=C.brd; ctx.lineWidth=5; ctx.lineCap="round"; ctx.lineJoin="round";
+  ctx.beginPath();
+  ctx.moveTo(-6,-12); ctx.quadraticCurveTo(-14,-28,-22,-34);
+  ctx.moveTo(-12,-26); ctx.lineTo(-25,-25);
+  ctx.moveTo(-17,-31); ctx.lineTo(-14,-45);
+  ctx.moveTo(6,-14); ctx.quadraticCurveTo(14,-28,22,-34);
+  ctx.moveTo(12,-26); ctx.lineTo(25,-25);
+  ctx.moveTo(17,-31); ctx.lineTo(16,-45);
+  ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.fillStyle=C.br; ctx.beginPath(); ctx.ellipse(-20,-8,9,5,-0.6,0,Math.PI*2); ctx.fill(); ctx.restore();
+  circ(0,0,20,C.br);
+  ell(20,10,14,12,C.br2);
+  circ(31,8,5.5,C.nose);
+  circ(2,-4,3.2,C.k); circ(3,-5,1.2,"#FFFFFF");
+  ctx.save(); ctx.fillStyle=C.br; ctx.beginPath(); ctx.ellipse(16,-14,8,5,0.4,0,Math.PI*2); ctx.fill(); ctx.restore();
+  ctx.restore();
+}
+
+/* 四個角色排排站（雪地上，會彈入、搖擺、呼吸） */
+function xmasCrew(t,D){
+  var GL=302;
+  var gi=seg(t,0.08,0.7);
+  if(gi>0){
+    ctx.save(); ctx.globalAlpha=0.94*gi;
+    ctx.fillStyle=D.light?"rgba(255,255,255,0.92)":"rgba(250,246,238,0.93)";
+    ctx.beginPath(); ctx.moveTo(46,GL-12);
+    for(var x=46;x<=W-46;x+=20) ctx.lineTo(x, GL-4+Math.sin(x/130)*7);
+    ctx.lineTo(W-46,GL+20); ctx.lineTo(46,GL+20); ctx.closePath(); ctx.fill();
+    if(D.light){
+      ctx.strokeStyle="rgba(120,105,80,0.22)"; ctx.lineWidth=5; ctx.lineJoin="round";
+      ctx.beginPath(); ctx.moveTo(46,GL-12);
+      for(var x2=46;x2<=W-46;x2+=20) ctx.lineTo(x2, GL-4+Math.sin(x2/130)*7);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  var crew=[
+    {f:drawTree,     x:172, s:1.50, d:0.32},
+    {f:drawSanta,    x:432, s:1.18, d:0.46},
+    {f:drawSnowman,  x:664, s:1.26, d:0.58},
+    {f:drawReindeer, x:892, s:1.38, d:0.70}
+  ];
+  for(var i=0;i<crew.length;i++){
+    var c=crew[i];
+    var p=clamp((t-c.d)/0.60,0,1);
+    if(p<=0) continue;
+    var sc=c.s*popBack(p), ph=i*1.7;
+    var idle=seg(t,c.d+0.45,c.d+0.95);
+    var bob=Math.sin(t*2.1+ph)*3.5*idle;
+    var tilt=Math.sin(t*1.5+ph)*0.03*idle;
+    ctx.save();
+    ctx.translate(c.x, GL+10+bob);
+    ctx.globalAlpha=0.15*seg(t,c.d,c.d+0.42);
+    ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(0,4,52*c.s*0.62,11*c.s*0.5,0,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.rotate(tilt);
+    ctx.scale(sc,sc);
+    /* 淺色底：加柔和投影，令白雪人／白鬍鬚都有輪廓 */
+    ctx.shadowColor=D.light?"rgba(70,45,15,0.40)":"rgba(0,0,0,0.20)";
+    ctx.shadowBlur=D.light?16:8; ctx.shadowOffsetY=D.light?6:4;
+    c.f(t,p,D);
+    ctx.restore();
+  }
+}
+
 /* ───────── 主繪製 ───────── */
 var state = { name:"", seed:0, nonce:0, D:DESIGNS[0], mode:"jpg", cardMode:"A", anim:"comic", blob:null, mime:"", ext:"jpg", url:null };
 
@@ -723,6 +914,7 @@ function drawAiBg(t, D){
   ctx.save();
   ctx.translate(W/2+cf.x, H/2+cf.y); ctx.scale(zoom, zoom); ctx.translate(-W/2, -H/2);
   frame(t, D);
+  if(xmasSeason()) xmasCrew(t, D);
   textBlock(t, D, state.name);
   ctx.restore();
   var vg = ctx.createRadialGradient(W/2, H/2, H * 0.45, W/2, H/2, H * 0.95);
@@ -754,6 +946,7 @@ function draw(t){
   MOTIF[D.motif](rr((seed^0x68e31da4)>>>0), t, D);
   frame(t,D);
   topSparkles(t,D,seed);
+  if(xmasSeason()) xmasCrew(t,D);
   textBlock(t,D,state.name);
 
   ctx.restore();
