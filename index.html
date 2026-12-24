@@ -72,6 +72,7 @@ footer{margin-top:26px;color:#6a6a5e;}
       <button id="aSoft" type="button">🌙 柔和淡入</button>
     </div>
     <p class="hint">漫畫彈跳＝名字彈出＋爆炸線＋彩紙＋運鏡震一下；柔和淡入＝舊版。JPG 兩者一樣。</p>
+    <p class="hint" id="xmasHint"></p>
     <div class="row">
       <button id="bJpg" class="pri" type="button">🖼️ 出 JPG 賀卡</button>
       <button id="bVid" class="pri warm" type="button">🎬 出 6 秒短片</button>
@@ -1265,6 +1266,14 @@ if(/[?&]debug=1/.test(location.search)){
     set:function(o){ if(o.name!=null) state.name=o.name; if(o.anim) state.anim=o.anim; if(o.cardMode) setCardMode(o.cardMode); return state.anim; }
   };
 }
+/* 聖誕角色季節提示 */
+(function(){
+  var el=document.getElementById("xmasHint");
+  if(!el) return;
+  el.textContent = xmasSeason()
+    ? "🎅 聖誕角色（聖誕老人・雪人・聖誕樹・聖誕鹿）會加到卡面頂部；12 月 27 日起自動收起，下年 11 月 1 日再出現。"
+    : "🎅 聖誕角色已按日期收起（每年 11 月 1 日 – 12 月 26 日顯示）。";
+})();
 state.name="";
 draw(3);
 })();
