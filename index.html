@@ -146,7 +146,7 @@ var BGS = [
   {"f": "bg-13.jpg", "n": "AI13 藍球金蓋", "light": false, "accent": "#cfe3ff"},
   {"f": "bg-14.jpg", "n": "AI14 象牙緞帶", "light": true, "accent": "#0f5132"},
   {"f": "bg-15.jpg", "n": "AI15 乾橙香料", "light": true, "accent": "#0f5132"},
-  {"f": "bg-16.jpg", "n": "AI16 雪松晨光", "light": false, "accent": "#0f5132"},
+  {"f": "bg-16.jpg", "n": "AI16 雪松晨光", "light": false, "accent": "#efc975", "sc": 0.3},
   {"f": "bg-17.jpg", "n": "AI17 黑金圓球", "light": false, "accent": "#d4af37"},
   {"f": "bg-18.jpg", "n": "AI18 金緞帶", "light": false, "accent": "#d4af37"},
   {"f": "bg-19.jpg", "n": "AI19 極光雪林", "light": false, "accent": "#9ef7d8"},
@@ -512,6 +512,7 @@ function drawAiBg(t, D){
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   aiScrim(D);
+  if(D.bg && D.bg.sc){ ctx.fillStyle="rgba(0,0,0,"+D.bg.sc+")"; ctx.fillRect(0,0,W,H); }
   ctx.save();
   ctx.translate(W/2, H/2); ctx.scale(zoom, zoom); ctx.translate(-W/2, -H/2);
   frame(t, D);
