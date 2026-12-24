@@ -839,7 +839,7 @@ function drawReindeer(t,p,D){
   ctx.restore();
 }
 
-/* 四個角色排排站（雪地上，會彈入、搖擺、呼吸） */
+/* 四個角色「走馬燈」：排隊由左至右行，行出右邊就由左邊再入（聖誕節限定） */
 function xmasCrew(t,D){
   var GL=302;
   var gi=seg(t,0.08,0.7);
@@ -858,30 +858,34 @@ function xmasCrew(t,D){
     ctx.restore();
   }
   var crew=[
-    {f:drawTree,     x:172, s:1.50, d:0.32},
-    {f:drawSanta,    x:432, s:1.18, d:0.46},
-    {f:drawSnowman,  x:664, s:1.26, d:0.58},
-    {f:drawReindeer, x:892, s:1.38, d:0.70}
+    {f:drawTree,     x:130, s:1.50},
+    {f:drawSanta,    x:410, s:1.18},
+    {f:drawSnowman,  x:690, s:1.26},
+    {f:drawReindeer, x:970, s:1.38}
   ];
+  /* 走馬燈速度：6 秒行完一個 LOOP（GAP×4=1120px），短片首尾無縫；
+     t=3（靜圖）剛好行咗半個圈＝2 個位，四個位置同 t=0 一樣（130/410/690/970） */
+  var GAP=280, M=20, LOOP=GAP*crew.length, SP=LOOP/6;
   for(var i=0;i<crew.length;i++){
     var c=crew[i];
-    var p=clamp((t-c.d)/0.60,0,1);
-    if(p<=0) continue;
-    var sc=c.s*popBack(p), ph=i*1.7;
-    var idle=seg(t,c.d+0.45,c.d+0.95);
-    var bob=Math.sin(t*2.1+ph)*3.5*idle;
-    var tilt=Math.sin(t*1.5+ph)*0.03*idle;
+    var raw=c.x + SP*t + M;
+    var xw=((raw % LOOP) + LOOP) % LOOP - M;
+    var al=Math.min(clamp((xw+80)/150,0,1), clamp((W+80-xw)/150,0,1));   /* 出入場淡入淡出，避免硬切 */
+    if(al<=0.01) continue;
+    var ph=i*1.7;
+    var bob=Math.sin(t*3.1+ph)*4.2;      /* 行路一上一下 */
+    var tilt=Math.sin(t*1.7+ph)*0.035;
     ctx.save();
-    ctx.translate(c.x, GL+10+bob);
-    ctx.globalAlpha=0.15*seg(t,c.d,c.d+0.42);
+    ctx.translate(xw, GL+10+bob);
+    ctx.globalAlpha=0.15*al;
     ctx.fillStyle="#000"; ctx.beginPath(); ctx.ellipse(0,4,52*c.s*0.62,11*c.s*0.5,0,0,Math.PI*2); ctx.fill();
-    ctx.globalAlpha=1;
+    ctx.globalAlpha=al;
     ctx.rotate(tilt);
-    ctx.scale(sc,sc);
+    ctx.scale(c.s,c.s);
     /* 淺色底：加柔和投影，令白雪人／白鬍鬚都有輪廓 */
     ctx.shadowColor=D.light?"rgba(70,45,15,0.40)":"rgba(0,0,0,0.20)";
     ctx.shadowBlur=D.light?16:8; ctx.shadowOffsetY=D.light?6:4;
-    c.f(t,p,D);
+    c.f(t,1,D);
     ctx.restore();
   }
 }
