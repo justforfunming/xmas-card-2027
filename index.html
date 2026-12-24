@@ -455,13 +455,96 @@ function layoutName(name){
   return {lines:lines,size:size};
 }
 
+/* ───────── B：逐字手寫 ───────── */
+function writeTiming(name){
+  var n=Array.from(String(name).replace(/\s+/g,"")).length || 1;
+  var start=0.62, dur=0.24;
+  var stagger = n>1 ? clamp((1.78-start-dur)/(n-1),0.07,0.34) : 0;
+  return {n:n, start:start, dur:dur, stagger:stagger, end:start+(n-1)*stagger+dur};
+}
+
+/* 每個字由左至右「寫」出嚟（clip wipe）＋ 筆尖光點；寫完加一下簽名式花尾 */
+function drawNameWrite(t,L,name,D){
+  var isCJK=/[\u3400-\u9FFF]/.test(name);
+  var fam = isCJK ? SERIF : SCRIPT;
+  var size= isCJK ? L.size : Math.round(L.size*1.06);
+  var WT=writeTiming(name), dur=WT.dur, stagger=WT.stagger, t0=WT.start;
+  var lineH=L.size*1.06;
+  ctx.font="700 "+size+"px "+fam+","+CJK;
+  var rows=[], li, ci, k, idx=0;
+  for(li=0; li<L.lines.length; li++){
+    var cs=Array.from(L.lines[li]), ws=[], sum=0;
+    for(ci=0; ci<cs.length; ci++){ var w=ctx.measureText(cs[ci]).width; ws.push(w); sum+=w; }
+    rows.push({cs:cs, ws:ws, sum:sum});
+  }
+  ctx.textAlign="left"; ctx.textBaseline="middle";
+  for(li=0; li<rows.length; li++){
+    var row=rows[li];
+    var y=(li-(rows.length-1)/2)*lineH;
+    var x=-row.sum/2;
+    for(ci=0; ci<row.cs.length; ci++){
+      var c=row.cs[ci], cw=row.ws[ci];
+      var p=clamp((t-(t0+idx*stagger))/dur, 0, 1);
+      if(p>0){
+        var e=1-Math.pow(1-p,3);
+        ctx.save();
+        ctx.globalAlpha=clamp(p*4,0,1);
+        ctx.translate(x+cw/2, y+(1-p)*12);
+        ctx.rotate((1-p)*-0.12);
+        ctx.beginPath();
+        ctx.rect(-cw/2-2, -size*0.78, cw*e+3, size*1.56);
+        ctx.clip();
+        ctx.fillText(c, -cw/2, 0);
+        ctx.restore();
+        if(p<1 && c!==" "){
+          ctx.save();
+          ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+          sparkle(x + cw*e, y + (1-p)*6, 15, (1-p)*0.9, D.accent);
+          ctx.restore();
+        }
+      }
+      x+=cw; idx++;
+    }
+  }
+  /* 寫完之後：喺最後一個字右邊打一撇金色「筆鋒」（慢慢淡走，JPG 唔會見到） */
+  var te=WT.end, fp=clamp((t-te)/0.30,0,1);
+  if(fp>0){
+    var fa=1-seg(t, te+0.55, te+0.95);
+    if(fa>0.01){
+      var lastRow=rows[rows.length-1];
+      var ex=lastRow.sum/2 + 6;
+      var ey=((rows.length-1)/2)*lineH + size*0.16;
+      var tx=ex, ty=ey;
+      ctx.save();
+      ctx.globalAlpha=0.95*fa;
+      ctx.strokeStyle=D.accent; ctx.lineWidth=7; ctx.lineCap="round";
+      ctx.beginPath();
+      for(k=0;k<=16;k++){
+        var u=(k/16)*fp;
+        var px=ex + 78*u;
+        var py=ey + 46*u*u - 16*Math.sin(u*Math.PI);
+        if(k===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+        tx=px; ty=py;
+      }
+      ctx.stroke();
+      ctx.restore();
+      if(fp>=1){
+        ctx.save();
+        ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+        sparkle(tx, ty, 20, 0.85*fa, D.accent);
+        ctx.restore();
+      }
+    }
+  }
+}
+
 /* ───────── 文字區塊 ───────── */
 function textBlock(t,D,name){
   var comic = (state.anim!=="soft");
   var a1=seg(t,0.25,1.15), a2=seg(t,0.55,1.5), a3=seg(t,0.9,1.9), a4=seg(t,1.15,2.15);
   var pprog = clamp((t-0.62)/0.62,0,1);
-  var pop = comic ? popBack(pprog) : (0.86+0.14*seg(t,0.55,1.5));   /* 名字 scale in */
-  var stretch = comic ? (1 + 0.09*Math.sin(Math.PI*pprog)) : 1;     /* 彈入時微微拉長（squash & stretch） */
+  var pop = comic ? 1 : (0.86+0.14*seg(t,0.55,1.5));               /* 名字 scale in（漫畫模式逐字寫，唔用整體 pop） */
+  var stretch = 1;                                                  /* squash & stretch 只用於柔和模式以外 */
   var cy = H*0.50;
   ctx.save();
 
@@ -473,7 +556,7 @@ function textBlock(t,D,name){
   sc.addColorStop(1,"rgba("+sbase+",0)");
   ctx.fillStyle=sc; ctx.fillRect(0,H*0.08,W,H*0.84);
 
-  if(comic) comicBurst(t,W/2,cy,D);      /* 漫畫式爆炸線（喺名字背後） */
+  if(comic) comicBurst(t,W/2,cy,D, writeTiming(name).end+0.05);   /* 寫完之後爆一下 */
 
   /* Merry Christmas */
   ctx.globalAlpha=a1;
@@ -494,17 +577,21 @@ function textBlock(t,D,name){
   /* 名字 */
   var L=layoutName(name);
   ctx.save();
-  ctx.globalAlpha=a2;
-  ctx.translate(W/2, cy + (1-a2)*30);
-  if(comic) ctx.rotate(decayWob(t,1.24,19,0.030,2.4));
-  var breathe = comic ? (1 + 0.008*Math.sin(Math.max(0,t-1.95)*2.6)) : 1;
+  ctx.globalAlpha=comic?1:a2;
+  ctx.translate(W/2, cy + (comic?0:(1-a2)*30));
+  if(comic) ctx.rotate(decayWob(t,2.05,16,0.026,2.8));
+  var breathe = comic ? (1 + 0.008*Math.sin(Math.max(0,t-2.5)*2.6)) : 1;
   ctx.scale(pop*breathe/stretch, pop*breathe*stretch);
   ctx.textAlign="center"; ctx.textBaseline="middle";
   ctx.fillStyle=D.ink;
   ctx.shadowColor="rgba(0,0,0,0.35)"; ctx.shadowBlur=26; ctx.shadowOffsetY=6;
-  for(var i=0;i<L.lines.length;i++){
-    ctx.font="700 "+L.size+"px "+SERIF+","+CJK;
-    ctx.fillText(L.lines[i], 0, (i-(L.lines.length-1)/2)*(L.size*1.06));
+  if(comic){
+    drawNameWrite(t,L,name,D);
+  }else{
+    for(var i=0;i<L.lines.length;i++){
+      ctx.font="700 "+L.size+"px "+SERIF+","+CJK;
+      ctx.fillText(L.lines[i], 0, (i-(L.lines.length-1)/2)*(L.size*1.06));
+    }
   }
   ctx.restore();
 
@@ -532,7 +619,7 @@ function textBlock(t,D,name){
 
   brandLine(D);
 
-  if(comic) comicFlash(t);
+  if(comic) comicFlash(t, writeTiming(name).end);
 
   ctx.restore();
 }
@@ -558,8 +645,9 @@ function topSparkles(t,D,seed){
 }
 
 /* ───────── 漫畫動感：爆炸線 + 彩紙 ───────── */
-function comicBurst(t,cx,cy,D){
-  var a = seg(t,0.94,1.16) * (1-seg(t,1.85,2.3));
+function comicBurst(t,cx,cy,D,t0){
+  t0 = (t0==null) ? 0.94 : t0;
+  var a = seg(t,t0+0.002,t0+0.2) * (1-seg(t,t0+0.55,t0+0.95));
   if(a<=0.002) return;
   ctx.save();
   ctx.globalAlpha = 0.42*a;
@@ -598,9 +686,10 @@ function comicConfetti(t,D){
   }
 }
 /* 彈出嗰一剎嘅閃光（漫畫衝擊感） */
-function comicFlash(t){
-  if(t<0.98) return;
-  var a=0.22*Math.exp(-(t-1.0)*17);
+function comicFlash(t,t0){
+  t0 = (t0==null) ? 1.0 : t0;
+  if(t<t0-0.02) return;
+  var a=0.22*Math.exp(-(t-t0)*17);
   if(a<0.004) return;
   ctx.save(); ctx.fillStyle="rgba(255,255,255,"+a.toFixed(3)+")"; ctx.fillRect(0,0,W,H); ctx.restore();
 }
@@ -975,6 +1064,14 @@ if(qa!==null && BGS.length){
 }
 var qan=new URLSearchParams(location.search).get("anim");
 if(qan==="soft"||qan==="comic"){ state.anim=qan; $("aComic").className=(qan==="comic")?"on":""; $("aSoft").className=(qan==="soft")?"on":""; }
+
+/* 測試用（網址加 ?debug=1）：window.__xmas.frame(t, 名字, 卡款, 動態) 直接畫某一刻 */
+if(/[?&]debug=1/.test(location.search)){
+  window.__xmas={
+    frame:function(t,nm,cm,an){ if(nm!=null) state.name=nm; if(cm) setCardMode(cm); if(an) state.anim=an; draw(t); return cv.toDataURL("image/jpeg",0.9); },
+    set:function(o){ if(o.name!=null) state.name=o.name; if(o.anim) state.anim=o.anim; if(o.cardMode) setCardMode(o.cardMode); return state.anim; }
+  };
+}
 state.name="";
 draw(3);
 })();
