@@ -66,6 +66,12 @@ footer{margin-top:26px;color:#6a6a5e;}
       <button id="mAI" type="button">🖼️ AI 背景（20）</button>
     </div>
     <p class="hint" id="modeHint">設計款＝程式即場畫；AI 背景＝預先做好嘅 20 張 AI 圖，喺你部機加名合成。兩款都係 0 費用。</p>
+    <p style="font-weight:700;margin:.7em 0 .1em;">動感效果（短片）</p>
+    <div class="seg" role="group" aria-label="動感效果">
+      <button id="aComic" class="on" type="button">💥 漫畫彈跳</button>
+      <button id="aSoft" type="button">🌙 柔和淡入</button>
+    </div>
+    <p class="hint">漫畫彈跳＝名字彈出＋爆炸線＋彩紙＋運鏡震一下；柔和淡入＝舊版。JPG 兩者一樣。</p>
     <div class="row">
       <button id="bJpg" class="pri" type="button">🖼️ 出 JPG 賀卡</button>
       <button id="bVid" class="pri warm" type="button">🎬 出 6 秒短片</button>
@@ -175,6 +181,13 @@ var BGS = [
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 function ease(t){ t=clamp(t,0,1); return t*t*(3-2*t); }
 function seg(t,a,b){ return ease((t-a)/(b-a)); }
+/* 漫畫式彈跳（overshoot）＋ 衰減搖擺 */
+function popBack(x){ x=clamp(x,0,1); var s=1.9; return 1+(s+1)*Math.pow(x-1,3)+s*Math.pow(x-1,2); }
+function decayWob(t,t0,freq,amp,damp){
+  var d=t-t0;
+  if(d<0) return 0;
+  return amp*Math.exp(-d*(damp||3))*Math.sin(d*(freq||18));
+}
 function rgba(hex,a){
   var h=hex.replace("#","");
   if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
@@ -444,8 +457,11 @@ function layoutName(name){
 
 /* ───────── 文字區塊 ───────── */
 function textBlock(t,D,name){
+  var comic = (state.anim!=="soft");
   var a1=seg(t,0.25,1.15), a2=seg(t,0.55,1.5), a3=seg(t,0.9,1.9), a4=seg(t,1.15,2.15);
-  var pop = 0.86+0.14*seg(t,0.55,1.5);          /* 名字 scale in */
+  var pprog = clamp((t-0.62)/0.62,0,1);
+  var pop = comic ? popBack(pprog) : (0.86+0.14*seg(t,0.55,1.5));   /* 名字 scale in */
+  var stretch = comic ? (1 + 0.09*Math.sin(Math.PI*pprog)) : 1;     /* 彈入時微微拉長（squash & stretch） */
   var cy = H*0.50;
   ctx.save();
 
@@ -457,6 +473,8 @@ function textBlock(t,D,name){
   sc.addColorStop(1,"rgba("+sbase+",0)");
   ctx.fillStyle=sc; ctx.fillRect(0,H*0.08,W,H*0.84);
 
+  if(comic) comicBurst(t,W/2,cy,D);      /* 漫畫式爆炸線（喺名字背後） */
+
   /* Merry Christmas */
   ctx.globalAlpha=a1;
   ctx.fillStyle=D.accent;
@@ -464,7 +482,7 @@ function textBlock(t,D,name){
   var msz=118;
   ctx.font="400 "+msz+"px "+SCRIPT+","+CJK;
   while(msz>52 && ctx.measureText("Merry Christmas").width>W-260){ msz-=4; ctx.font="400 "+msz+"px "+SCRIPT+","+CJK; }
-  ctx.fillText("Merry Christmas", W/2, H*0.285 - (1-a1)*26);
+  ctx.fillText("Merry Christmas", W/2, H*0.285 - (1-a1)*26 + (comic ? Math.sin(Math.max(0,t-1.15)*1.7)*5 : 0));
 
   /* 分隔線 + 菱形 */
   ctx.globalAlpha=a1*0.85;
@@ -478,7 +496,9 @@ function textBlock(t,D,name){
   ctx.save();
   ctx.globalAlpha=a2;
   ctx.translate(W/2, cy + (1-a2)*30);
-  ctx.scale(pop,pop);
+  if(comic) ctx.rotate(decayWob(t,1.24,19,0.030,2.4));
+  var breathe = comic ? (1 + 0.008*Math.sin(Math.max(0,t-1.95)*2.6)) : 1;
+  ctx.scale(pop*breathe/stretch, pop*breathe*stretch);
   ctx.textAlign="center"; ctx.textBaseline="middle";
   ctx.fillStyle=D.ink;
   ctx.shadowColor="rgba(0,0,0,0.35)"; ctx.shadowBlur=26; ctx.shadowOffsetY=6;
@@ -500,10 +520,19 @@ function textBlock(t,D,name){
   ctx.font="700 168px "+SERIF+","+CJK;
   ctx.fillStyle=D.ink;
   ctx.shadowColor="rgba(0,0,0,0.3)"; ctx.shadowBlur=22; ctx.shadowOffsetY=5;
-  ctx.fillText("2027", W/2, H*0.765 + (1-a4)*22);
+  var p27 = comic ? popBack(clamp((t-1.18)/0.58,0,1)) : 1;
+  ctx.save();
+  ctx.translate(W/2, H*0.765 + (1-a4)*22);
+  ctx.scale(p27,p27);
+  ctx.fillText("2027", 0, 0);
+  ctx.restore();
   ctx.shadowColor="transparent"; ctx.shadowBlur=0; ctx.shadowOffsetY=0;
 
+  if(comic) comicConfetti(t,D);
+
   brandLine(D);
+
+  if(comic) comicFlash(t);
 
   ctx.restore();
 }
@@ -528,12 +557,70 @@ function topSparkles(t,D,seed){
   }
 }
 
+/* ───────── 漫畫動感：爆炸線 + 彩紙 ───────── */
+function comicBurst(t,cx,cy,D){
+  var a = seg(t,0.94,1.16) * (1-seg(t,1.85,2.3));
+  if(a<=0.002) return;
+  ctx.save();
+  ctx.globalAlpha = 0.42*a;
+  ctx.strokeStyle = D.accent;
+  ctx.lineCap = "round";
+  var grow = 0.82 + 0.18*seg(t,0.94,1.5);
+  for(var i=0;i<30;i++){
+    var ang=(i/30)*Math.PI*2+0.13;
+    var rx=(268+(i%3)*40)*grow, ry=(140+(i%3)*22)*grow;
+    var L=36+(i%4)*22+26*seg(t,0.94,1.55);
+    ctx.lineWidth=9-(i%3)*3;
+    ctx.beginPath();
+    ctx.moveTo(cx+Math.cos(ang)*rx, cy+Math.sin(ang)*ry);
+    ctx.lineTo(cx+Math.cos(ang)*(rx+L), cy+Math.sin(ang)*(ry+L*0.7));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function comicConfetti(t,D){
+  var fade = 1-seg(t,2.35,2.9);
+  if(fade<=0.002) return;
+  var rnd=rr((state.seed^0x1b873593)>>>0);
+  var cols=[D.accent,"#ffffff","#c94f4f","#f2c14e"];
+  for(var i=0;i<34;i++){
+    var x0=rnd()*W, sp=150+rnd()*260, ph=rnd()*6.28, sz=16+rnd()*24,
+        rot=rnd()*6.28, vr=(rnd()-0.5)*8, col=cols[i%cols.length], t0=0.86+rnd()*1.05;
+    if(t<t0) continue;
+    var dt=t-t0, y=-60+sp*dt*0.9;
+    if(y>H+70) continue;
+    var x=x0+Math.sin(dt*2.1+ph)*54;
+    ctx.save();
+    ctx.globalAlpha=0.95*fade*clamp(dt*4,0,1);
+    ctx.translate(x,y); ctx.rotate(rot+vr*dt);
+    ctx.fillStyle=col; ctx.fillRect(-sz/2,-sz/4,sz,sz/2);
+    ctx.restore();
+  }
+}
+/* 彈出嗰一剎嘅閃光（漫畫衝擊感） */
+function comicFlash(t){
+  if(t<0.98) return;
+  var a=0.22*Math.exp(-(t-1.0)*17);
+  if(a<0.004) return;
+  ctx.save(); ctx.fillStyle="rgba(255,255,255,"+a.toFixed(3)+")"; ctx.fillRect(0,0,W,H); ctx.restore();
+}
+
 /* ───────── 主繪製 ───────── */
-var state = { name:"", seed:0, nonce:0, D:DESIGNS[0], mode:"jpg", cardMode:"A", blob:null, mime:"", ext:"jpg", url:null };
+var state = { name:"", seed:0, nonce:0, D:DESIGNS[0], mode:"jpg", cardMode:"A", anim:"comic", blob:null, mime:"", ext:"jpg", url:null };
+
+/* 運鏡：漫畫式「彈一下」＋輕微震動（t≈1 秒，名字彈出嗰刻） */
+function camFx(t){
+  if(state.anim==="soft" || t<1.0) return {z:0,x:0,y:0};
+  var d=t-1.0;
+  return { z: 0.032*Math.exp(-d*3.4)*Math.sin(d*13+0.5),
+           x: 7*Math.exp(-d*5.2)*Math.cos(d*30),
+           y: 4*Math.exp(-d*5.2)*Math.cos(d*30) };
+}
 
 /* C 方案：AI 背景（圖 + 柔光罩 + 同一個文字排版） */
 function drawAiBg(t, D){
-  var zoom = 1 + 0.03 * ease(t / 6);
+  var cf = camFx(t);
+  var zoom = 1 + 0.03 * ease(t / 6) + cf.z;
   ctx.globalAlpha = 1;
   if(D.img && D.img.complete && D.img.naturalWidth){
     coverDraw(D.img);
@@ -545,7 +632,7 @@ function drawAiBg(t, D){
   aiScrim(D);
   if(D.bg && D.bg.sc){ ctx.fillStyle="rgba(0,0,0,"+D.bg.sc+")"; ctx.fillRect(0,0,W,H); }
   ctx.save();
-  ctx.translate(W/2, H/2); ctx.scale(zoom, zoom); ctx.translate(-W/2, -H/2);
+  ctx.translate(W/2+cf.x, H/2+cf.y); ctx.scale(zoom, zoom); ctx.translate(-W/2, -H/2);
   frame(t, D);
   textBlock(t, D, state.name);
   ctx.restore();
@@ -569,10 +656,11 @@ function draw(t){
   rg.addColorStop(1,rgba(D.accent,0));
   ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
 
-  /* 輕微縮放（影片運鏡） */
-  var zoom=1+0.03*ease(t/6);
+  /* 輕微縮放（影片運鏡）+ 漫畫彈跳 */
+  var cf=camFx(t);
+  var zoom=1+0.03*ease(t/6)+cf.z;
   ctx.save();
-  ctx.translate(W/2,H/2); ctx.scale(zoom,zoom); ctx.translate(-W/2,-H/2);
+  ctx.translate(W/2+cf.x,H/2+cf.y); ctx.scale(zoom,zoom); ctx.translate(-W/2,-H/2);
 
   MOTIF[D.motif](rr((seed^0x68e31da4)>>>0), t, D);
   frame(t,D);
@@ -804,6 +892,16 @@ function setCardMode(m){
 $("mDesign").addEventListener("click", function(){ if(!recording) setCardMode("A"); });
 $("mAI").addEventListener("click", function(){ if(!recording) setCardMode("C"); });
 
+/* ───────── 動感效果切換：漫畫彈跳／柔和淡入 ───────── */
+function setAnim(a){
+  state.anim = a;
+  $("aComic").className = (a==="comic") ? "on" : "";
+  $("aSoft").className = (a==="soft") ? "on" : "";
+  if(!recording){ var ov=document.getElementById("pvVid"); if(ov) ov.remove(); stopAnim(); draw(3); }
+}
+$("aComic").addEventListener("click", function(){ if(!recording) setAnim("comic"); });
+$("aSoft").addEventListener("click", function(){ if(!recording) setAnim("soft"); });
+
 $("bReroll").addEventListener("click",function(){
   if(!nm.value.trim()){ msg("請先輸入名字。"); nm.focus(); return; }
   state.name=nm.value.trim(); state.nonce=(state.nonce+1)%3600;
@@ -875,6 +973,8 @@ if(qa!==null && BGS.length){
   state.D=bgDesign(BGS[FORCE_BG]); state.D.img=bgImage(BGS[FORCE_BG]);
   $("cDesign").textContent="AI 背景："+BGS[FORCE_BG].n;
 }
+var qan=new URLSearchParams(location.search).get("anim");
+if(qan==="soft"||qan==="comic"){ state.anim=qan; $("aComic").className=(qan==="comic")?"on":""; $("aSoft").className=(qan==="soft")?"on":""; }
 state.name="";
 draw(3);
 })();
