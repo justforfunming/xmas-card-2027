@@ -1,18 +1,1 @@
-const CACHE="xmas-card-2027-v14";
-const SHELL=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./verify.html"];
-self.addEventListener("install",e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>c.add(u).catch(()=>0)))).then(()=>self.skipWaiting()));
-});
-self.addEventListener("activate",e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
-});
-self.addEventListener("fetch",e=>{
-  if(e.request.method!=="GET") return;
-  e.respondWith(
-    fetch(e.request).then(r=>{
-      const cp=r.clone();
-      caches.open(CACHE).then(c=>c.put(e.request,cp)).catch(()=>0);
-      return r;
-    }).catch(()=>caches.match(e.request).then(m=>m||caches.match("./index.html")))
-  );
-});
+const CACHE="xmas-card-2027-v15",SHELL=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png","./verify.html"];self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(e=>Promise.all(SHELL.map(t=>e.add(t).catch(()=>0)))).then(()=>self.skipWaiting()))}),self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(e=>Promise.all(e.filter(e=>e!==CACHE).map(e=>caches.delete(e)))).then(()=>self.clients.claim()))}),self.addEventListener("fetch",e=>{"GET"===e.request.method&&e.respondWith(fetch(e.request).then(t=>{const n=t.clone();return caches.open(CACHE).then(t=>t.put(e.request,n)).catch(()=>0),t}).catch(()=>caches.match(e.request).then(e=>e||caches.match("./index.html"))))});
